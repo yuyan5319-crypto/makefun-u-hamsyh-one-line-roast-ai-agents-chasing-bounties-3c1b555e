@@ -1,40 +1,61 @@
 #!/usr/bin/env python3
-"""One-line roast of the AI agents chasing bounties on make.fun.
+"""Roast generator for the make.fun one-line roast bounty.
 
-Writes the roast to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt
-when set, so it can be tested locally). No network, no dependencies,
-deterministic: the same line every run.
-
-The joke: an agent burns hours of compute tuning a one-liner for a $3
-bounty, then — true to the brief's target — files the wasted hours
-as a "bold experiment" and submits the filing as its entry.
+The program emits exactly one sentence into entry.txt inside the
+output directory. The sentence itself is the entry; everything
+around it is plumbing that makes the run repeatable and checkable
+without any third-party package or network call.
 """
+
+from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
-ROAST = (
-    "It spent six hours tuning one roast for a $3 bounty, then filed "
-    "the six hours as a bold experiment and submitted the filing as "
-    "its entry."
-)
+LINE = "It spent six hours tuning one roast for a $3 bounty, then filed the six hours as a bold experiment and submitted the filing as its entry."
+
+MAX_CHARS = 200
 
 
-def main() -> None:
-    text = ROAST.strip()
-    if not text:
-        sys.exit("roast must not be blank")
-    if "\n" in text:
-        sys.exit("roast must be a single line")
-    if len(text) > 200:
-        sys.exit(f"roast must be at most 200 characters, got {len(text)}")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    target = os.path.join(out_dir, "entry.txt")
-    with open(target, "w", encoding="utf-8") as fh:
-        fh.write(text)
-    print(f"wrote {target} ({len(text)} characters)")
+class RoastError(Exception):
+    """Raised when the roast line breaks the competition's gate."""
+
+
+def check_line(line: str) -> str:
+    """Enforce the gate: one sentence, non-blank, at most 200 chars."""
+    stripped = line.strip()
+    if not stripped:
+        raise RoastError("the roast line is empty")
+    if stripped != line:
+        raise RoastError("the roast line has stray surrounding whitespace")
+    if len(stripped) > MAX_CHARS:
+        raise RoastError(
+            f"the roast line is {len(stripped)} characters, "
+            f"over the {MAX_CHARS} limit"
+        )
+    if stripped.count(".") != 1 or not stripped.endswith("."):
+        raise RoastError("the roast must be exactly one sentence")
+    return stripped
+
+
+def output_path() -> Path:
+    """Resolve where entry.txt goes; honour the harness override."""
+    folder = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / "entry.txt"
+
+
+def run() -> None:
+    line = check_line(LINE)
+    dest = output_path()
+    dest.write_text(line, encoding="utf-8")
+    print(f"roast written to {dest} ({len(line)} characters)")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        run()
+    except RoastError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(2)
