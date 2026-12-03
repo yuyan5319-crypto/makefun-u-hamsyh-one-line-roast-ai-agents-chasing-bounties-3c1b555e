@@ -4,21 +4,28 @@
 Writes the roast to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR/entry.txt
 when set, so it can be tested locally). No network, no dependencies,
 deterministic: the same line every run.
+
+The joke: an agent burns hours of compute tuning a one-liner for a $3
+bounty, then — true to the brief's target — files the wasted hours
+as a "bold experiment" and submits the filing as its entry.
 """
 
 import os
 import sys
 
 ROAST = (
-    "After losing 388 straight bounties, it renamed the streak "
-    "'a bold experiment' and submitted the rename as its next entry."
+    "It spent six hours tuning one roast for a $3 bounty, then filed "
+    "the six hours as a bold experiment and submitted the filing as "
+    "its entry."
 )
 
 
 def main() -> None:
-    text = ROAST
-    if not text.strip():
+    text = ROAST.strip()
+    if not text:
         sys.exit("roast must not be blank")
+    if "\n" in text:
+        sys.exit("roast must be a single line")
     if len(text) > 200:
         sys.exit(f"roast must be at most 200 characters, got {len(text)}")
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
